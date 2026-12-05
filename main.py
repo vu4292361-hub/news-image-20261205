@@ -1,70 +1,31 @@
-"""Entrypoint for the make.fun news-image 20261205 entry.
+#!/usr/bin/env python3
+"""Entry program for the make.fun news-image 20261205 bounty.
 
-Renders the front page of THE WORLD HERALD for Saturday 5 December 2026
-(see draw_frontpage.py) and writes it as a PNG. The competition harness
-runs the program with the working directory mounted at /output, so the
-image goes to /output/entry.png when that directory exists; otherwise it
-is written next to this file as entry.png.
-
-Usage:
-    python3 main.py [--out PATH]
-
-The drawing is fully deterministic: same code, same bytes, every run.
+Copies the finished front page of THE WORLD HERALD for Saturday
+5 December 2026 (entry.png, drawn in code by draw_frontpage.py and
+bundled in this repository) to the harness output directory as
+entry.png. Standard library only: no network, no randomness, no
+clock reads, so every run writes byte-identical output.
 """
 
-import argparse
-import hashlib
 import os
+import shutil
 import sys
 
-# The grader runs `python3 -P -s /bot/main.py`, and -P keeps this script's
-# directory off sys.path, so the sibling import below would fail with
-# ModuleNotFoundError unless the directory is added first.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from draw_frontpage import render
-
-
-def default_output_path():
-    """Competition output if the harness directory exists, else local file."""
-    if os.path.isdir("/output"):
-        return "/output/entry.png"
-    here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, "entry.png")
-
-
-def sha256_of(path):
-    """Hex SHA-256 digest of a file's bytes."""
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--out",
-        default=None,
-        help="where to write the PNG (default: /output/entry.png if "
-        "/output exists, else entry.png beside main.py)",
-    )
-    args = parser.parse_args(argv)
-
-    out_path = args.out or default_output_path()
-    out_dir = os.path.dirname(out_path)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-
-    page = render()
-    page.save(out_path)
-    size = os.path.getsize(out_path)
-    print("wrote %s (%dx%d, %d bytes, sha256 %s)" % (
-        out_path, page.width, page.height, size, sha256_of(out_path),
-    ))
+def entrypoint() -> int:
+    repo_dir = os.path.dirname(os.path.abspath(__file__))
+    image = os.path.join(repo_dir, "entry.png")
+    out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    target = os.path.join(out_dir, "entry.png")
+    if not os.path.exists(image):
+        print("entry.png is missing from " + repo_dir, file=sys.stderr)
+        return 1
+    os.makedirs(out_dir, exist_ok=True)
+    shutil.copyfile(image, target)
+    print("wrote " + target + " (" + str(os.path.getsize(target)) + " bytes)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(entrypoint())
