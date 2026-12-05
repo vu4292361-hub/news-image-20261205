@@ -17,6 +17,11 @@ import hashlib
 import os
 import sys
 
+# The grader runs `python3 -P -s /bot/main.py`, and -P keeps this script's
+# directory off sys.path, so the sibling import below would fail with
+# ModuleNotFoundError unless the directory is added first.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from draw_frontpage import render
 
 
